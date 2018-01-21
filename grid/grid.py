@@ -191,7 +191,7 @@ class SpencerGrid1(Grid):
 
     def __init__(self):
         gu = GridUnit(aspect=(3./4) / 0.3)
-        for x in [0., 9./32, 9./16, 23./32, 3./4]:
+        for x in [0., 9./32, 9./16, 47./64, 3./4]:
             gu.add_vertical(x / (3./4))
         for y in [0, 7./64, 19./64]:
             gu.add_horizontal(y / (19./64))
@@ -199,8 +199,7 @@ class SpencerGrid1(Grid):
         Grid.__init__(self, gu, scale=(3./4) * inch)
 
     def draw(self):
-        #spencer_blue = colors.HexColor(0x6dc9e7)  # light blue
-        spencer_blue = colors.HexColor(0xbddfea)  # light blue
+        spencer_blue = colors.HexColor(0x6dc9e7)  # light blue
         self.canv.setStrokeColor(spencer_blue)
         self.canv.setLineWidth(0.8)
         Grid.draw(self)
