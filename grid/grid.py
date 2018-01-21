@@ -19,11 +19,14 @@ class GridUnit:
 
     """
 
-    def __init__(self, aspect=2.0):
+    def __init__(self, aspect, scale=1.0):
         """
         :param aspect: aspect ratio (w/h)
         """
         self.aspect = aspect
+        self._xscale = scale
+        self._yscale = scale/aspect
+
         self.xlist = []
         self.ylist = []
 
@@ -47,22 +50,39 @@ class GridUnit:
             raise ValueError('Coordinate outside [0,1] range.')
         self.xlist.append(x)
 
+    @property
+    def scale(self):
+        return self._xscale
+
+    @scale.setter
+    def scale(self, new_scale):
+        self._xscale = new_scale
+        self._yscale = new_scale / self.aspect
+
+    @scale.deleter
+    def scale(self):
+        del self._xscale
+        del self._yscale
+
     @staticmethod
     def _scaled_list(lst, scale):
         return [scale * ll for ll in lst]
 
-    def scaled_xlist(self, scale):
-        return self._scaled_list(self.xlist, scale)
+    @property
+    def scaled_xlist(self):
+        return self._scaled_list(self.xlist, self.scale)
 
-    def scaled_ylist(self, scale):
-        return self._scaled_list(self.ylist, scale / self.aspect)
+    @property
+    def scaled_ylist(self):
+        return self._scaled_list(self.ylist, self.scale / self.aspect)
 
-    @staticmethod
-    def width(scale=1.0):
-        return scale
+    @property
+    def width(self):
+        return self.scale
 
-    def height(self, scale=1.0):
-        return scale / self.aspect
+    @property
+    def height(self):
+        return self.width / self.aspect
 
 
 # noinspection PyPep8Naming
@@ -82,8 +102,8 @@ class Grid(Flowable):
         """Draw on self.canv
         :return: None
         """
-        xlist = self.scaled_xlist(self.scale)
-        ylist = self.scaled_ylist(self.scale)
+        xlist = self.scaled_xlist
+        ylist = self.scaled_ylist
         self.canv.grid(xlist, ylist)
 
     def wrap(self, availWidth, availHeight):
@@ -93,13 +113,19 @@ class Grid(Flowable):
         :return: [actualWidth, actualHeight]
         """
         # Compute number of horizontal / vertical cells that will fit
-        cell_width = self.grid_unit.width(self.scale)
-        cell_height = self.grid_unit.height(self.scale)
+        self.grid_unit.scale = self.scale
+        cell_width = self.grid_unit.width
+        cell_height = self.grid_unit.height
 
-        self.nh = int(floor(availWidth / cell_width))
-        self.nv = int(floor(availHeight / cell_height))
-        return [self.nh * cell_width,
-                self.nv * cell_height]
+        # Refuse to render if we cannot fit at least one cell in each
+        # direction. Hopefully we'll be bumped to a page with more space.
+        min_width = cell_width + self.extra_width
+        min_height = cell_height + self.extra_height
+
+        self.nh = int(floor((availWidth-self.extra_width) / cell_width))
+        self.nv = int(floor((availHeight-self.extra_height) / cell_height))
+        return [max(min_width, self.extra_width + self.nh * cell_width),
+                max(min_height, self.extra_height + self.nv * cell_height)]
 
     def split(self, availWidth, availHeight):
         """Not implemented, returns []"""
@@ -139,15 +165,25 @@ class Grid(Flowable):
             result.append(reps * width)
         return result
 
-    def scaled_xlist(self, scale):
-        unit_xlist = self.grid_unit.scaled_xlist(scale)
-        unit_width = self.grid_unit.width(scale)
+    @property
+    def scaled_xlist(self):
+        unit_xlist = self.grid_unit.scaled_xlist
+        unit_width = self.grid_unit.width
         return self._repeat_unit(self.nh, unit_xlist, unit_width)
 
-    def scaled_ylist(self, scale):
-        unit_ylist = self.grid_unit.scaled_ylist(scale)
-        unit_height = self.grid_unit.height(scale)
+    @property
+    def scaled_ylist(self):
+        unit_ylist = self.grid_unit.scaled_ylist
+        unit_height = self.grid_unit.height
         return self._repeat_unit(self.nv, unit_ylist, unit_height)
+
+    @property
+    def extra_width(self):
+        return 0
+
+    @property
+    def extra_height(self):
+        return 0
 
 
 class SpencerGrid1(Grid):
@@ -163,17 +199,31 @@ class SpencerGrid1(Grid):
         Grid.__init__(self, gu, scale=0.7 * inch)
 
     def draw(self):
-        spencer_blue = colors.HexColor(0x6dc9e7)
+        spencer_blue = colors.HexColor(0x6dc9e7)  # light blue
         self.canv.setStrokeColor(spencer_blue)
         Grid.draw(self)
+
+    @property
+    def scaled_ylist(self):
+        grid = Grid.scaled_ylist.fget(self)
+        return grid + [grid[-1] + self.extra_height] # add extra row at the end
+
+    @property
+    def extra_height(self):
+        return 0.1*inch
 
 
 def main():
     g = SpencerGrid1()
 
-    doc = SimpleDocTemplate("grid.pdf", pagesize=letter)
+    doc = SimpleDocTemplate("grid.pdf",
+                            pagesize=letter,
+                            rightMargin = 0.25*inch,
+                            leftMargin = 0.25*inch,
+                            topMargin = 0.25*inch,
+                            bottomMargin = 0.5*inch)
 
-    doc.build([g])
+    doc.build([g, g])
 
 
 if __name__ == '__main__':
