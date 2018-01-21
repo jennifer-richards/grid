@@ -190,17 +190,19 @@ class SpencerGrid1(Grid):
     """Grid found in Spencerian Penmanship copy book 1"""
 
     def __init__(self):
-        gu = GridUnit(aspect=0.7 / 0.3)
-        for x in [0, 0.26, 0.52, 0.68, 0.7]:
-            gu.add_vertical(x / 0.7)
-        for y in [0, 0.1, 0.3]:
-            gu.add_horizontal(y / 0.3)
+        gu = GridUnit(aspect=(3./4) / 0.3)
+        for x in [0., 9./32, 9./16, 23./32, 3./4]:
+            gu.add_vertical(x / (3./4))
+        for y in [0, 7./64, 19./64]:
+            gu.add_horizontal(y / (19./64))
 
-        Grid.__init__(self, gu, scale=0.7 * inch)
+        Grid.__init__(self, gu, scale=(3./4) * inch)
 
     def draw(self):
-        spencer_blue = colors.HexColor(0x6dc9e7)  # light blue
+        #spencer_blue = colors.HexColor(0x6dc9e7)  # light blue
+        spencer_blue = colors.HexColor(0xbddfea)  # light blue
         self.canv.setStrokeColor(spencer_blue)
+        self.canv.setLineWidth(0.8)
         Grid.draw(self)
 
     @property
@@ -210,7 +212,7 @@ class SpencerGrid1(Grid):
 
     @property
     def extra_height(self):
-        return 0.1*inch
+        return (7./64)*inch
 
 
 def main():
