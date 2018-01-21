@@ -1,3 +1,4 @@
+import sys
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.lib.units import inch
@@ -122,10 +123,11 @@ class Grid(Flowable):
         min_width = cell_width + self.extra_width
         min_height = cell_height + self.extra_height
 
-        self.nh = int(floor((availWidth-self.extra_width) / cell_width))
-        self.nv = int(floor((availHeight-self.extra_height) / cell_height))
-        return [max(min_width, self.extra_width + self.nh * cell_width),
-                max(min_height, self.extra_height + self.nv * cell_height)]
+        self.nh = int((availWidth-self.extra_width) / cell_width)
+        self.nv = int((availHeight-self.extra_height) / cell_height)
+        (width, height) =  [max(min_width, self.extra_width + self.nh * cell_width),
+                            max(min_height, self.extra_height + self.nv * cell_height)]
+        return (width, height)
 
     def split(self, availWidth, availHeight):
         """Not implemented, returns []"""
@@ -215,7 +217,9 @@ class SpencerGrid1(Grid):
 
 
 def main():
-    g = SpencerGrid1()
+    grids = []
+    for ii in range(2):
+        grids.append(SpencerGrid1())
 
     doc = SimpleDocTemplate("grid.pdf",
                             pagesize=letter,
@@ -224,7 +228,7 @@ def main():
                             topMargin = 0.25*inch,
                             bottomMargin = 0.5*inch)
 
-    doc.build([g, g])
+    doc.build(grids)
 
 
 if __name__ == '__main__':
