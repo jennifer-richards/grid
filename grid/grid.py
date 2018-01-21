@@ -4,10 +4,11 @@ from reportlab.lib.units import inch
 from reportlab.platypus import Flowable, SimpleDocTemplate
 from math import floor
 
+
 # Helper
 def _coords_equal(x, y):
     _COORD_TOL = 1e-7
-    return abs(x-y) < _COORD_TOL
+    return abs(x - y) < _COORD_TOL
 
 
 class GridUnit:
@@ -17,6 +18,7 @@ class GridUnit:
     scales are 0.0 - 1.0.
 
     """
+
     def __init__(self, aspect=2.0):
         """
         :param aspect: aspect ratio (w/h)
@@ -24,7 +26,6 @@ class GridUnit:
         self.aspect = aspect
         self.xlist = []
         self.ylist = []
-
 
     def add_horizontal(self, y):
         """Add a horizontal line
@@ -46,22 +47,25 @@ class GridUnit:
             raise ValueError('Coordinate outside [0,1] range.')
         self.xlist.append(x)
 
-    def scaled_list(self, list, scale):
-        return [scale * ll for ll in list]
+    @staticmethod
+    def _scaled_list(lst, scale):
+        return [scale * ll for ll in lst]
 
     def scaled_xlist(self, scale):
-        return self.scaled_list(self.xlist, scale)
+        return self._scaled_list(self.xlist, scale)
 
     def scaled_ylist(self, scale):
-        return self.scaled_list(self.ylist, scale / self.aspect)
+        return self._scaled_list(self.ylist, scale / self.aspect)
 
-    def width(self, scale=1.0):
+    @staticmethod
+    def width(scale=1.0):
         return scale
 
     def height(self, scale=1.0):
         return scale / self.aspect
 
 
+# noinspection PyPep8Naming
 class Grid(Flowable):
     def __init__(self, grid_unit, scale=inch, hAlign='CENTER'):
         Flowable.__init__(self)
@@ -75,13 +79,12 @@ class Grid(Flowable):
     ###########################################################
     # Flowable interface
     def draw(self):
-        """Draw one self.canv
+        """Draw on self.canv
         :return: None
         """
         xlist = self.scaled_xlist(self.scale)
         ylist = self.scaled_ylist(self.scale)
         self.canv.grid(xlist, ylist)
-
 
     def wrap(self, availWidth, availHeight):
         """Compute size we will use that fits in the available space
@@ -93,18 +96,20 @@ class Grid(Flowable):
         cell_width = self.grid_unit.width(self.scale)
         cell_height = self.grid_unit.height(self.scale)
 
-        self.nh = int(floor(availWidth/cell_width))
-        self.nv = int(floor(availHeight/cell_height))
+        self.nh = int(floor(availWidth / cell_width))
+        self.nv = int(floor(availHeight / cell_height))
         return [self.nh * cell_width,
                 self.nv * cell_height]
 
-    def split(self, availWidth, availheight):
+    def split(self, availWidth, availHeight):
         """Not implemented, returns []"""
         return []
 
     ###########################################################
     # Actual class stuff
-    def _repeat_unit(self, reps, coords, width):
+    #
+    @staticmethod
+    def _repeat_unit(reps, coords, width):
         """Repeat the coords list
 
         Avoids duplicate start/end coordinates when repeating.
@@ -120,19 +125,19 @@ class Grid(Flowable):
         # skip lines at the max width and append one at the very
         # end.
         skip_end_coord = False
-        if (_coords_equal(sorted_coords[0], 0)):
-            if (_coords_equal(sorted_coords[-1], width)):
+        if _coords_equal(sorted_coords[0], 0):
+            if _coords_equal(sorted_coords[-1], width):
                 skip_end_coord = True
-        l = []
+        result = []
         for n in range(reps):
-            l.extend(
+            result.extend(
                 [xx + n * width
                  for xx in sorted_coords
-                 if not(skip_end_coord and _coords_equal(xx, width))]
+                 if not (skip_end_coord and _coords_equal(xx, width))]
             )
         if skip_end_coord:
-            l.append(reps*width)
-        return l
+            result.append(reps * width)
+        return result
 
     def scaled_xlist(self, scale):
         unit_xlist = self.grid_unit.scaled_xlist(scale)
@@ -147,19 +152,21 @@ class Grid(Flowable):
 
 class SpencerGrid1(Grid):
     """Grid found in Spencerian Penmanship copy book 1"""
-    def __init__(self):
-        gu = GridUnit(aspect=0.7/0.3)
-        for x in [0, 0.26, 0.52, 0.68, 0.7]:
-            gu.add_vertical(x/0.7)
-        for y in [0, 0.1, 0.3]:
-            gu.add_horizontal(y/0.3)
 
-        Grid.__init__(self, gu, scale = 0.7*inch)
+    def __init__(self):
+        gu = GridUnit(aspect=0.7 / 0.3)
+        for x in [0, 0.26, 0.52, 0.68, 0.7]:
+            gu.add_vertical(x / 0.7)
+        for y in [0, 0.1, 0.3]:
+            gu.add_horizontal(y / 0.3)
+
+        Grid.__init__(self, gu, scale=0.7 * inch)
 
     def draw(self):
         spencer_blue = colors.HexColor(0x6dc9e7)
         self.canv.setStrokeColor(spencer_blue)
         Grid.draw(self)
+
 
 def main():
     g = SpencerGrid1()
@@ -167,6 +174,7 @@ def main():
     doc = SimpleDocTemplate("grid.pdf", pagesize=letter)
 
     doc.build([g])
+
 
 if __name__ == '__main__':
     main()
