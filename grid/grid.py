@@ -1,9 +1,7 @@
 import sys
 from reportlab.lib.pagesizes import letter
-from reportlab.lib import colors
 from reportlab.lib.units import inch
 from reportlab.platypus import Flowable, SimpleDocTemplate
-from math import floor
 
 
 # Helper
@@ -188,48 +186,26 @@ class Grid(Flowable):
         return 0
 
 
-class SpencerGrid1(Grid):
-    """Grid found in Spencerian Penmanship copy book 1"""
+class GridDocTemplate(SimpleDocTemplate):
+    _argDefaults = {
+        'pagesize': letter,
+        'leftMargin': 0.1*inch,
+        'rightMargin': 0.1*inch,
+        'topMargin': 0.25*inch,
+        'bottomMargin': 0.5*inch,
+        'author': 'Jennifer Richards',
+        'creator': 'Grid.py',
+        'title': 'Grid',
+        'subject': 'Grid',
+        'keywords': ['grid'],
+        'allowSplitting': 0
+    }
 
-    def __init__(self):
-        gu = GridUnit(aspect=(3./4) / 0.3)
-        for x in [0., 9./32, 9./16, 47./64, 3./4]:
-            gu.add_vertical(x / (3./4))
-        for y in [0, 7./64, 19./64]:
-            gu.add_horizontal(y / (19./64))
+    def __init__(self, filename, **kw):
+        for (k,v) in self._argDefaults.iteritems():
+            kw.setdefault(k, v)
+        SimpleDocTemplate.__init__(self, filename, **kw)
 
-        Grid.__init__(self, gu, scale=(3./4) * inch)
-
-    def draw(self):
-        spencer_blue = colors.HexColor(0x6dc9e7)  # light blue
-        self.canv.setStrokeColor(spencer_blue)
-        self.canv.setLineWidth(0.8)
-        Grid.draw(self)
-
-    @property
-    def scaled_ylist(self):
-        grid = Grid.scaled_ylist.fget(self)
-        return grid + [grid[-1] + self.extra_height] # add extra row at the end
-
-    @property
-    def extra_height(self):
-        return (7./64)*inch
-
-
-def main():
-    grids = []
-    for ii in range(2):
-        grids.append(SpencerGrid1())
-
-    doc = SimpleDocTemplate("grid.pdf",
-                            pagesize=letter,
-                            rightMargin = 0.25*inch,
-                            leftMargin = 0.25*inch,
-                            topMargin = 0.25*inch,
-                            bottomMargin = 0.5*inch)
-
-    doc.build(grids)
-
-
-if __name__ == '__main__':
-    main()
+def renderPdf(filename, GridClass, pages=1, **kw):
+    doc_template = GridDocTemplate(filename, **kw)
+    doc_template.build([GridClass() for pg in range(pages)])

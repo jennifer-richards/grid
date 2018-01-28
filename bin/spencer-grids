@@ -1,0 +1,22 @@
+from grid.grid import renderPdf
+from grid import spencer
+
+
+def main():
+    subject='Handwriting Practice Grid'
+    keywords=['grid', 'handwriting', 'Spencerian', 'penmanship', 'practice']
+    renderPdf('spencer-grid-1.pdf',
+              spencer.SpencerGrid1,
+              pages=2,
+              title='Spencerian Penmanship Copybook 1 Grid',
+              subject=subject,
+              keywords=keywords)
+    renderPdf('spencer-grid-2.pdf',
+              spencer.SpencerGrid2,
+              pages=2,
+              title='Spencerian Penmanship Copybook 2 Grid',
+              subject=subject,
+              keywords=keywords)
+
+if __name__ == '__main__':
+    main()
